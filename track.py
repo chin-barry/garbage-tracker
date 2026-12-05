@@ -15,6 +15,7 @@ import csv
 import json
 import os
 import re
+import ssl
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -31,15 +32,30 @@ def now():
     return datetime.now(TW).strftime("%Y-%m-%d %H:%M:%S")
 
 
+# Python 3.13+ 預設開啟 VERIFY_X509_STRICT，臺中市府憑證缺 Subject Key Identifier 會被擋。
+# 只關掉「嚴格模式」，憑證鏈與主機名稱仍照常驗證。
+SSL_CTX = ssl.create_default_context()
+SSL_CTX.verify_flags &= ~getattr(ssl, "VERIFY_X509_STRICT", 0)
+
+
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 garbage-tracker-test"})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
         return r.read().decode("utf-8-sig", errors="replace")
 
 
 def find_data_urls(meta):
     """從資料集說明裡挑出所有下載網址，新網域、JSON 排前面。"""
-    urls = re.findall(r"https?://[^\s\"'<>;,\\]+", meta)
+    urls = []
+    # 正規做法：解析 JSON，取 distribution[].resourceDownloadUrl
+    try:
+        for d in json.loads(meta).get("result", {}).get("distribution", []):
+            if d.get("resourceDownloadUrl"):
+                urls.append(d["resourceDownloadUrl"])
+    except (ValueError, AttributeError):
+        pass
+    # 備援：JSON 會把 / 跳脫成 \/，先還原再用正規表示式撈
+    urls += re.findall(r"https?://[^\s\"'<>;,\\]+", meta.replace("\\/", "/"))
     urls = [u for u in dict.fromkeys(urls) if "taichung.gov.tw" in u and "swagger/yaml" not in u
             and "api-docs" not in u]
     urls.sort(key=lambda u: ("newdatacenter" not in u, "json" not in u.lower()))

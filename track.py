@@ -19,8 +19,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 CAR = os.environ.get("CAR", "KEL-0262")
-SPEC_URL = "https://datacenter.taichung.gov.tw/swagger/yaml/387150000I"
-BASE = "https://datacenter.taichung.gov.tw"
+# 舊網域 datacenter.taichung.gov.tw 已經查不到（DNS 不存在），改由國家開放資料平臺查出新網址
+META_URL = "https://data.gov.tw/api/v2/rest/dataset/83558"
 LOG = "log.csv"
 DEBUG = "debug.txt"
 TW = timezone(timedelta(hours=8))
@@ -37,17 +37,13 @@ def get(url):
         return r.read().decode("utf-8-sig", errors="replace")
 
 
-def find_data_url(spec):
-    """在 YAML 說明文件裡找出描述含「動態」的那條 API 路徑。"""
-    current = None
-    for line in spec.splitlines():
-        m = re.match(r"^\s{2}['\"]?(/[^'\":\s]+)['\"]?:\s*$", line)
-        if m:
-            current = m.group(1)
-            continue
-        if current and "動態" in line:
-            return BASE + current if current.startswith("/") else current
-    return None
+def find_data_urls(meta):
+    """從資料集說明裡挑出所有下載網址，新網域、JSON 排前面。"""
+    urls = re.findall(r"https?://[^\s\"'<>;,\\]+", meta)
+    urls = [u for u in dict.fromkeys(urls) if "taichung.gov.tw" in u and "swagger/yaml" not in u
+            and "api-docs" not in u]
+    urls.sort(key=lambda u: ("newdatacenter" not in u, "json" not in u.lower()))
+    return urls
 
 
 def norm(s):
@@ -84,27 +80,37 @@ def write(row):
 
 def main():
     run_time = now()
-    data_url = os.environ.get("DATA_URL") or None
-    try:
-        if not data_url:
-            spec = get(SPEC_URL)
-            data_url = find_data_url(spec)
-            if not data_url:
-                with open(DEBUG, "w", encoding="utf-8") as f:
-                    f.write(spec[:20000])
-                write({"run_time": run_time, "status": "找不到資料網址", "note": "說明文件已存到 debug.txt"})
-                return
-        raw = get(data_url)
-    except Exception as e:  # 連線失敗也要留下紀錄，這本身就是測試結果
-        write({"run_time": run_time, "status": "連線失敗", "note": f"{type(e).__name__}: {e}"[:300]})
-        return
+    if os.environ.get("DATA_URL"):
+        candidates = [os.environ["DATA_URL"]]
+    else:
+        try:
+            meta = get(META_URL)
+        except Exception as e:
+            write({"run_time": run_time, "status": "查不到資料網址", "note": f"data.gov.tw: {type(e).__name__}: {e}"[:300]})
+            return
+        candidates = find_data_urls(meta)
+        if not candidates:
+            with open(DEBUG, "w", encoding="utf-8") as f:
+                f.write(meta[:20000])
+            write({"run_time": run_time, "status": "找不到資料網址", "note": "資料集說明已存到 debug.txt"})
+            return
 
-    try:
-        recs = records(json.loads(raw))
-    except Exception as e:
-        with open(DEBUG, "w", encoding="utf-8") as f:
-            f.write(raw[:20000])
-        write({"run_time": run_time, "status": "資料格式看不懂", "note": f"{e}; 原始資料存到 debug.txt"})
+    # 每個候選網址都試，記下哪個成功、哪個失敗
+    errors, recs, data_url = [], None, None
+    for url in candidates[:6]:
+        try:
+            raw = get(url)
+            parsed = records(json.loads(raw))
+            if parsed:
+                recs, data_url = parsed, url
+                break
+            errors.append(f"{url} → 空資料")
+        except Exception as e:
+            errors.append(f"{url} → {type(e).__name__}: {e}"[:200])
+    with open(DEBUG, "w", encoding="utf-8") as f:
+        f.write("候選網址：\n" + "\n".join(candidates) + "\n\n失敗紀錄：\n" + "\n".join(errors))
+    if recs is None:
+        write({"run_time": run_time, "status": "連線失敗", "note": " | ".join(errors)[:500]})
         return
 
     mine = [r for r in recs if norm(pick(r, "car", "car_licence")) == norm(CAR)]

@@ -1,3 +1,4 @@
 run_time,status,car,lineid,record_time,location,X,Y,speed,note
 2026-12-05 09:55:36,連線失敗,,,,,,,,URLError: <urlopen error [Errno -2] Name or service not known>
 2026-12-05 10:12:09,找不到資料網址,,,,,,,,資料集說明已存到 debug.txt
+2026-12-05 10:20:27,OK,KEL-0262,29082,20261205T101411,台中市豐原區 安和路25巷,120.708828,24.248048,0,共 662 台在線

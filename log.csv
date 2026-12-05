@@ -1,2 +1,3 @@
 run_time,status,car,lineid,record_time,location,X,Y,speed,note
 2026-12-05 09:55:36,連線失敗,,,,,,,,URLError: <urlopen error [Errno -2] Name or service not known>
+2026-12-05 10:12:09,找不到資料網址,,,,,,,,資料集說明已存到 debug.txt

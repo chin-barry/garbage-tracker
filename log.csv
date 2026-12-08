@@ -5,3 +5,4 @@ run_time,status,car,lineid,record_time,location,X,Y,speed,note
 2026-12-05 17:57:19,OK,KEL-0262,29082,20261205T172609,豐原汙水處理,120.720260,24.242512,0,共 662 台在線
 2026-12-06 13:13:37,OK,KEL-0262,29082,20261206T125441,豐原汙水處理,120.720257,24.242513,0,共 662 台在線
 2026-12-07 13:38:23,OK,KEL-0262,29082,20261207T133459,臺中市豐原區 中81 東洲路,120.710777,24.263502,24,共 661 台在線
+2026-12-08 17:19:38,連線失敗,,,,,,,,https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=c923ad20-2ec6-43b9-b3ab-54527e99f7bc → URLError: <urlopen error timed out>

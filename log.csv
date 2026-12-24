@@ -21,3 +21,4 @@ run_time,status,car,lineid,record_time,location,X,Y,speed,note
 2026-12-21 11:30:52,連線失敗,,,,,,,,https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=c923ad20-2ec6-43b9-b3ab-54527e99f7bc → URLError: <urlopen error _ssl.c:994: The handshake operation timed out>
 2026-12-22 13:04:38,連線失敗,,,,,,,,https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=c923ad20-2ec6-43b9-b3ab-54527e99f7bc → URLError: <urlopen error _ssl.c:994: The handshake operation timed out>
 2026-12-23 12:20:50,連線失敗,,,,,,,,https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=c923ad20-2ec6-43b9-b3ab-54527e99f7bc → URLError: <urlopen error _ssl.c:994: The handshake operation timed out>
+2026-12-24 12:28:20,連線失敗,,,,,,,,https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=c923ad20-2ec6-43b9-b3ab-54527e99f7bc → URLError: <urlopen error _ssl.c:994: The handshake operation timed out>
